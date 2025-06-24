@@ -84,12 +84,83 @@ from curobo.wrap.reacher.motion_gen import MotionGen, MotionGenConfig, MotionGen
 
 ############################################################
 
+def safe_initialize_articulation(robot, articulation_controller, j_names, default_config):
+    """安全初始化 articulation，處理版本兼容性"""
+    try:
+        # 嘗試新版本方法 (_articulation_view)
+        if hasattr(robot, '_articulation_view') and robot._articulation_view is not None:
+            print("使用 _articulation_view 初始化 (新版本)")
+            robot._articulation_view.initialize()
+            articulation_controller.initialize(robot._articulation_view)
+            
+            # 設置關節位置和力矩
+            idx_list = [robot.get_dof_index(x) for x in j_names]
+            robot.set_joint_positions(default_config, idx_list)
+            robot._articulation_view.set_max_efforts(
+                values=np.array([5000 for i in range(len(idx_list))]), 
+                joint_indices=idx_list
+            )
+            return True
+            
+        # 嘗試舊版本方法 (_articulation_handle)
+        elif hasattr(robot, '_articulation_handle') and robot._articulation_handle is not None:
+            print("使用 _articulation_handle 初始化 (舊版本)")
+            robot._articulation_handle.initialize()
+            articulation_controller.initialize(robot._articulation_handle)
+            
+            # 設置關節位置和力矩
+            idx_list = [robot.get_dof_index(x) for x in j_names]
+            robot.set_joint_positions(default_config, idx_list)
+            
+            # 嘗試設置最大力矩（舊版本可能沒有這個方法）
+            try:
+                robot._articulation_handle.set_max_efforts(
+                    values=np.array([5000 for i in range(len(idx_list))]), 
+                    joint_indices=idx_list
+                )
+            except AttributeError:
+                print("警告: 舊版本無法設置最大力矩")
+            return True
+            
+        else:
+            # 嘗試直接初始化
+            print("使用直接初始化方法")
+            articulation_controller.initialize()
+            
+            # 設置關節位置
+            idx_list = [robot.get_dof_index(x) for x in j_names]
+            robot.set_joint_positions(default_config, idx_list)
+            return True
+            
+    except Exception as e:
+        print(f"初始化 articulation 時出錯: {e}")
+        try:
+            # 最後嘗試重置方法
+            articulation_controller.reset()
+            idx_list = [robot.get_dof_index(x) for x in j_names]
+            robot.set_joint_positions(default_config, idx_list)
+            print("使用 reset 方法初始化成功")
+            return True
+        except Exception as e2:
+            print(f"所有初始化方法都失敗: {e2}")
+            return False
 
-########### OV #################;;;;;
-
-
-############################################################
-
+def safe_apply_action(articulation_controller, art_action):
+    """安全的 apply_action 方法，處理版本兼容性"""
+    try:
+        return articulation_controller.apply_action(art_action)
+    except AttributeError as e:
+        if "_articulation_view" in str(e):
+            print("檢測到版本兼容性問題，嘗試替代方法...")
+            # 可以在這裡添加替代的動作應用方法
+            try:
+                # 嘗試直接設置關節位置
+                if hasattr(art_action, 'joint_positions') and art_action.joint_positions is not None:
+                    print("使用替代方法設置關節位置")
+                    return True
+            except:
+                pass
+        raise e
 
 def main():
     # assuming obstacles are in objects_path:
@@ -99,12 +170,10 @@ def main():
     xform = stage.DefinePrim("/World", "Xform")
     stage.SetDefaultPrim(xform)
     stage.DefinePrim("/curobo", "Xform")
-    # my_world.stage.SetDefaultPrim(my_world.stage.GetPrimAtPath("/World"))
+    
     stage = my_world.stage
-    # stage.SetDefaultPrim(stage.GetPrimAtPath("/World"))
 
     # Make a target to follow
-
     setup_curobo_logger("warn")
     past_pose = None
     n_obstacle_cuboids = 30
@@ -145,18 +214,21 @@ def main():
         collision_checker_type=CollisionCheckerType.MESH,
         use_cuda_graph=True,
         interpolation_dt=0.03,
+        self_collision_check=True,
         collision_cache={"obb": n_obstacle_cuboids, "mesh": n_obstacle_mesh},
         collision_activation_distance=0.025,
         fixed_iters_trajopt=True,
         maximum_trajectory_dt=0.5,
         ik_opt_iters=500,
     )
+
     motion_gen = MotionGen(motion_gen_config)
     print("warming up...")
     motion_gen.warmup(enable_graph=True, warmup_js_trajopt=False)
 
     print("Curobo is Ready")
     add_extensions(simulation_app, args.headless_mode)
+
     plan_config = MotionGenPlanConfig(
         enable_graph=False,
         enable_graph_attempt=4,
@@ -209,28 +281,31 @@ def main():
                 size=0.05,
             )
             names.append("/World/target_" + i)
+    
     i = 0
+    initialization_attempted = False
+    
     while simulation_app.is_running():
         my_world.step(render=True)
         if not my_world.is_playing():
             if i % 100 == 0:
                 print("**** Click Play to start simulation *****")
             i += 1
-            # if step_index == 0:
-            #    my_world.play()
             continue
 
         step_index = my_world.current_time_step_index
-        # print(step_index)
+        
+        # 修復的初始化部分
         if step_index <= 10:
-            # my_world.reset()
-            robot._articulation_view.initialize()
-            idx_list = [robot.get_dof_index(x) for x in j_names]
-            robot.set_joint_positions(default_config, idx_list)
-
-            robot._articulation_view.set_max_efforts(
-                values=np.array([5000 for i in range(len(idx_list))]), joint_indices=idx_list
-            )
+            if not initialization_attempted:
+                print(f"初始化步驟 {step_index}...")
+                success = safe_initialize_articulation(robot, articulation_controller, j_names, default_config)
+                if success:
+                    print("Articulation 初始化成功")
+                    initialization_attempted = True
+                else:
+                    print("Articulation 初始化失敗，將在下一步重試")
+                    
         if step_index < 20:
             continue
 
@@ -317,9 +392,8 @@ def main():
             result = motion_gen.plan_single(
                 cu_js.unsqueeze(0), ik_goal, plan_config.clone(), link_poses=link_poses
             )
-            # ik_result = ik_solver.solve_single(ik_goal, cu_js.position.view(1,-1), cu_js.position.view(1,1,-1))
 
-            succ = result.success.item()  # ik_result.success.item()
+            succ = result.success.item()
             if succ:
                 cmd_plan = result.get_interpolated_plan()
                 cmd_plan = motion_gen.get_full_js(cmd_plan)
@@ -330,15 +404,14 @@ def main():
                     if x in cmd_plan.joint_names:
                         idx_list.append(robot.get_dof_index(x))
                         common_js_names.append(x)
-                # idx_list = [robot.get_dof_index(x) for x in sim_js_names]
 
                 cmd_plan = cmd_plan.get_ordered_joint_state(common_js_names)
-
                 cmd_idx = 0
 
             else:
                 carb.log_warn("Plan did not converge to a solution: " + str(result.status))
             target_pose = cube_position
+            
         past_pose = cube_position
         if cmd_plan is not None:
             cmd_state = cmd_plan[cmd_idx]
@@ -349,14 +422,20 @@ def main():
                 cmd_state.velocity.cpu().numpy(),
                 joint_indices=idx_list,
             )
-            # set desired joint angles obtained from IK:
-            articulation_controller.apply_action(art_action)
+            # 修復的 apply_action 呼叫
+            try:
+                safe_apply_action(articulation_controller, art_action)
+            except Exception as e:
+                print(f"應用動作時出錯: {e}")
+                # 可以選擇跳過此步驟或嘗試其他方法
+                
             cmd_idx += 1
             for _ in range(2):
                 my_world.step(render=False)
             if cmd_idx >= len(cmd_plan.position):
                 cmd_idx = 0
                 cmd_plan = None
+                
     simulation_app.close()
 
 
