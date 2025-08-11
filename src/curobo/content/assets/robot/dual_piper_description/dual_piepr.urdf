@@ -27,6 +27,22 @@
       <inertia ixx="20" ixy="0" ixz="0" iyy="20" iyz="0" izz="20"/>
     </inertial>
   </link>
+
+<link name="arm1_gripper_point"/>
+<joint name="arm1_gripper_points" type="fixed">
+   <origin xyz="-0.0 0.0 0.11" rpy="-0.0 0.0 -0.0"/>
+    <parent link="arm1_link6"/>
+    <child link="arm1_gripper_point"/>
+</joint>
+  
+
+<link name="arm2_gripper_point"/>
+<joint name="arm2_gripper_points" type="fixed">
+   <origin xyz="-0.0 0.0 0.11" rpy="-0.0 0.0 -0.0"/>
+    <parent link="arm2_link6"/>
+    <child link="arm2_gripper_point"/>
+</joint>
+
   <!-- 基础链接 -->
   <link name="arm1_base_link">
     <inertial>
@@ -54,7 +70,7 @@
   <joint name="arm1_fixed_base_joint" type="fixed">
     <parent link="base_link"/>
     <child link="arm1_base_link"/>
-    <origin rpy="0 0 0" xyz="0.0 -0.225 0.05"/>
+    <origin rpy="3.14 0 0" xyz="0.0 -0.2051.5"/>
   </joint>
   <!-- 第一关节和链接 -->
   <link name="arm1_link1">
@@ -84,7 +100,9 @@
     <parent link="arm1_base_link"/>
     <child link="arm1_link1"/>
     <axis xyz="0 0 1"/>
+    <!--<limit effort="100" lower="-2.618" upper="2.618" velocity="5"/>-->
     <limit effort="100" lower="-2.618" upper="2.618" velocity="5"/>
+
   </joint>
   <!-- 第二关节和链接 -->
   <link name="arm1_link2">
@@ -402,7 +420,7 @@
   <joint name="arm2_fixed_base_joint" type="fixed">
     <parent link="base_link"/>
     <child link="arm2_base_link"/>
-    <origin rpy="0 0 0" xyz="0.0 0.225 0.05"/>
+    <origin rpy="3.14 0 0" xyz="0.0 0.205 1.5"/>
   </joint>
   <!-- 第一关节和链接 -->
   <link name="arm2_link1">

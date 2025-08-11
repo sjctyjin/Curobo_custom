@@ -8,6 +8,7 @@ except ImportError:
 # Third Party
 import torch
 import time
+from scipy.spatial.transform import Rotation as R
 
 a = torch.zeros(4, device="cuda:0")
 
@@ -289,11 +290,10 @@ def main():
             rotation_threshold=0.05,
             position_threshold=0.005,
             num_seeds=20,
-            self_collision_check=False,
+            self_collision_check=True,
             self_collision_opt=False,
             tensor_args=tensor_args,
-            use_cuda_graph=True,
-         
+            use_cuda_graph=True,       
         )
         ik_solver = IKSolver(ik_config)
 
@@ -379,7 +379,7 @@ def main():
 
                 # 获取目标立方体的位置和方向
                 cube_position, cube_orientation = target.get_world_pose()
-
+                
                 if past_pose is None:
                     past_pose = cube_position
                 if target_pose is None:
@@ -476,8 +476,16 @@ def main():
 
                         #ee_orientation_teleop_goal = [0.560, 0.000, 0.829, -0.000]#cube_orientation
 
-                        ee_orientation_teleop_goal = [ 0.597,-0.453, 0.588, 0.303] # 右臂姿態
-                        #ee_orientation_teleop_goal = [0.881, 0.010, 0.472, 0.007] # 左臂姿態
+                        # ee_orientation_teleop_goal = [ 0.597,-0.453, 0.588, 0.303] # 右臂姿態
+                        #ee_orientation_teleop_goal = [0.685, 0.0, 0.729, 0.0]
+                        euler = [0.165, -0.000, 0.213]  # 可自行放寬
+                        quat = R.from_euler('xyz', euler).as_quat()
+                        print("測試 : ",[quat[-1],quat[0],quat[1],quat[2]])
+                        ee_orientation_teleop_goal = [quat[-1],quat[0],quat[1],quat[2]]# [ 0.126,0.630, -0.281, 0.713]
+                        ee_orientation_teleop_goal = [0.548,-0.547, 0.441, -0.454]#piper_arm2 右臂
+                        # ee_orientation_teleop_goal = [0.0, 0.1, 0.0, 0.0]
+                        # ee_orientation_teleop_goal = [0.881, 0.010, 0.472, 0.007] # 左臂姿態
+
 
 
                         print("末端由拉腳 : ",ee_orientation_teleop_goal)

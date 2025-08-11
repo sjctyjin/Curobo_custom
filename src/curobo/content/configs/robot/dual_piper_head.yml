@@ -1,0 +1,139 @@
+##
+## Copyright (c) 2023 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+##
+## NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
+## property and proprietary rights in and to this material, related
+## documentation and any modifications thereto. Any use, reproduction,
+## disclosure or distribution of this material and related documentation
+## without an express license agreement from NVIDIA CORPORATION or
+## its affiliates is strictly prohibited.
+##
+
+robot_cfg:
+  kinematics:
+    use_usd_kinematics: False  # 添加此参数
+    usd_path: "robot/dual_piper_description/dual_piper.usd" 
+    usd_robot_root: "/robot"
+    isaac_usd_path: ""
+    # usd_flip_joints: {
+    #    "joint1",  # 尝试翻转第一个关节方向
+    #    "joint2",
+    #    "joint3",
+    #    "joint4": "Z",
+    #    "joint5": "Z",
+    #   "joint6"
+    # }
+    # usd_flip_joints: {
+    #    "joint1": "Z",  # 尝试翻转第一个关节方向
+    #    "joint2": "Z",
+    #    "joint3": "Z",
+    #    "joint4": "Z",
+    #    "joint5": "Z",
+    #   "joint6": "Z"
+    # }
+    usd_flip_joint_limits: []
+
+    urdf_path: "robot/dual_piper_description/dual_piper.urdf"
+    asset_root_path: "robot/dual_piper_description"
+    
+    base_link: "base_link"
+    ee_link:  "link7_v3_1"
+    #link_names: [ "arm1_gripper_point", "arm2_gripper_point","link7_v3_1"]
+    #link_names: null
+    #lock_joints: {"arm1_joint7": 0.0,"arm2_joint7": 0.0}
+    extra_links: null
+
+    
+    collision_link_names: [
+      "base_link",
+      "link1_v1_1","link2_3_v4_1","link4_v3_1","link5_v3_1","link6_v3_1","link7_v3_1"
+    ]
+    collision_spheres:
+      base_link:
+        - "center": [0.0, 0.0, 0.484]
+          "radius": 0.05
+        - "center": [0.0, 0.0, 1.079]
+          "radius": 0.05
+        - "center": [0.0, 0.0, 0.63]
+          "radius": 0.05
+        - "center": [0.0, 0.0, 0.777]
+          "radius": 0.05
+        - "center": [0.0, 0.0, 0.924]
+          "radius": 0.05
+        - "center": [0.0,0.224, 1.15]
+          "radius": 0.03
+        - "center": [0.0,-0.229, 1.15]
+          "radius": 0.03
+        - "center": [0.0,0.134, 1.15]
+          "radius": 0.03
+        - "center": [ 0.0,0.043, 1.15]
+          "radius": 0.03
+        - "center": [ 0.0,-0.048, 1.15]
+          "radius": 0.03
+        - "center": [ 0.0,-0.139, 1.15]
+          "radius": 0.03
+      link1_v1_1:
+        - "center": [0.0, 0.0, -0.053]
+          "radius": 0.02
+      link2_3_v4_1:
+        - "center": [0.025, 0.0, 0.0]
+          "radius": 0.015
+        - "center": [0.005, 0.0, 0.165]
+          "radius": 0.015
+        - "center": [0.018, 0.0, 0.055]
+          "radius": 0.015
+        - "center": [0.011, 0.0, 0.11]
+          "radius": 0.015
+      link4_v3_1:
+        - "center": [-0.013, -0.039, 0.058]
+          "radius": 0.015
+      link5_v3_1:
+        - "center": [0.0, 0.041, 0.0]
+          "radius": 0.01
+        - "center": [-0.012, 0.103, 0.0]
+          "radius": 0.015
+      link6_v3_1:
+        - "center": [-0.024, 0.077, 0.0]
+          "radius": 0.015
+      link7_v3_1:
+        - "center": [-0.024, 0.077, 0.0]
+          "radius": 0.0005
+
+    collision_sphere_buffer: 0.03
+    extra_collision_spheres: {}
+    self_collision_ignore: {
+  
+      "link2_3_v4_1": ["link1_v1_1", "link4_v3_1"],
+      "link4_v3_1": ["link2_3_v4_1", "link5_v3_1"],
+      "link5_v3_1": ["link4_v3_1", "link6_v3_1"],
+      "link6_v3_1": ["link5_v3_1", "link7_v3_1"],
+      "link7_v3_1": ["link6_v3_1"],
+
+      
+      }
+    self_collision_buffer: {  
+      "link2_3_v4_1": 0.02,
+      "link4_v3_1": 0.02,
+      "link5_v3_1": 0.02,
+      "link6_v3_1": 0.02,
+      "link7_v3_1": 0.02,
+      } 
+      
+    use_global_cumul: True
+    mesh_link_names: [
+      "link1_v1_1","link2_3_v4_1","link4_v3_1","link5_v3_1","link6_v3_1","link7_v3_1"
+    ] # List[str]
+
+    cspace:
+      joint_names: [
+        'Revolute_1','Revolute_2','Revolute_3','Revolute_4','Revolute_5','Revolute_6'
+      ]
+      retract_config:  [0.0,0.0,0.0,0.0,0.0,0.0]
+      null_space_weight:  [1.0,1.0,1.0, 1.0, 1.0, 1.0]
+      cspace_distance_weight: [1.0,1.0,1.0, 1.0, 1.0, 1.0]
+      max_jerk: 500.0
+      max_acceleration: 12.0
+      position_limit_clip: 0.1
+      
+      
+      

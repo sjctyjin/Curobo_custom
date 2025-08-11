@@ -122,7 +122,7 @@ def main():
     target = cuboid.VisualCuboid(
         "/World/target",
         position=np.array([0.5, 0, 0.5]),
-        orientation=np.array([0, 1, 0, 0]),
+        orientation=np.array([ 0.126,0.630, -0.281, 0.713]),
         color=np.array([1.0, 0, 0]),
         size=0.05,
     )
@@ -176,7 +176,7 @@ def main():
         use_lbfgs=False,
         use_es=False,
         store_rollouts=True,
-        step_dt=0.02,
+        step_dt=0.05,
     )
 
     
@@ -250,7 +250,14 @@ def main():
             else:
                cube_orientation = [-0.001, 1.000, 0.000, 0.004]
             
-            # cube_orientation = [0.000, 0.0, 0.000, 1.0]
+            # cube_orientation = [-0.001, 1.000, 0.000, 0.004]
+            # cube_orientation = [0.685, 0.0, 0.729, 0.0]
+            #cube_orientation = [ -0.593, 0.116, -0.166,0.779]
+            #cube_orientation = [0.675, 0.069, 0.726, -0.118]
+            #cube_orientation = [0.592,0.219, 0.734, -0.252]#piper
+            #cube_orientation = [0.552,0.543, 0.446, 0.449]#piper_arm1 左臂
+            cube_orientation = [0.548,-0.547, 0.441, -0.454]#piper_arm2 右臂
+            #cube_orientation = [0.734,0.233, -0.025, -0.638]
             if past_pose is None:
                 past_pose = cube_position + 1.0
             if np.linalg.norm(cube_position - past_pose) > 1e-3:
@@ -269,6 +276,12 @@ def main():
                 
             sim_js_names = robot.dof_names
 
+            print("\n輸出當前位置值 : \n",sim_js.positions[:18],"\n\n")
+            print("\n輸出當前速度值 : \n",sim_js.positions,"\n\n")
+            print("\n輸出關節資訊 : \n",sim_js_names,"\n\n")
+           
+            
+
             cu_js = JointState(
                 position=tensor_args.to_device(sim_js.positions),
                 velocity=torch.zeros_like(tensor_args.to_device(sim_js.velocities)),
@@ -276,6 +289,8 @@ def main():
                 jerk=torch.zeros_like(tensor_args.to_device(sim_js.velocities)),
                 joint_names=sim_js_names,
             ).get_ordered_joint_state(mpc.rollout_fn.joint_names)
+
+            print("\n輸出當前 cu_js : \n",cu_js,"\n\n")
 
             if cmd_state_full is None:
                 current_state.copy_(cu_js)
@@ -299,10 +314,14 @@ def main():
             ]
             
             cmd_state = cmd_state_full.get_ordered_joint_state(common_js)
+            print("輸出結果:",cmd_state)
             # 获取关节位置值
             joint_positions = cmd_state.position.view(-1).cpu().numpy()
             print("\n輸出關節值 : ",joint_positions,"\n common_js : ",common_js,"\n","\n sim_js_names",sim_js_names,"\n")
             # 如果启用了修复joint6，则将joint6的值设为0
+            indices = [i for i, name in enumerate(common_js) if name.startswith('arm1_')]
+            arm1_js = joint_positions[indices]
+            print("Arm1 joints:", arm1_js)
             if args.fix_joint6:
                 try:
                     # 找到joint6的索引位置
@@ -320,7 +339,6 @@ def main():
                         print(f"警告: 未找到joint6，关节列表: {common_js}")
                 except Exception as e:
                     print(f"修改joint6值时出错: {e}")
-
             if  args.robot == "piper":
 
                 idx_list.append(7) # 加入joint8

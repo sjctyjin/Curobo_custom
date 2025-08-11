@@ -7,6 +7,7 @@ import torch
 import argparse
 import os
 import time
+from scipy.spatial.transform import Rotation as R
 
 from omni.isaac.kit import SimulationApp
 
@@ -41,7 +42,7 @@ from curobo.wrap.reacher.motion_gen import MotionGen, MotionGenConfig, MotionGen
 from curobo.types.base import TensorDeviceType
 from curobo.types.math import Pose
 from curobo.types.robot import JointState
-
+import traceback
 # ===== 工具函數 =====
 def safe_join_path(path1, path2):
     if isinstance(path2, dict):
@@ -102,7 +103,7 @@ def main():
         robot_cfg, world_cfg, tensor_args,
         collision_checker_type=CollisionCheckerType.MESH,
         self_collision_check=True,
-        num_trajopt_seeds=12, num_graph_seeds=12
+        num_trajopt_seeds=32, num_graph_seeds=12,
     )
     motion_gen = MotionGen(motion_gen_config)
 
@@ -199,14 +200,19 @@ def main():
             
             # 获取目标立方体位置
             cube_position, cube_orientation = target.get_world_pose()
-            cube_orientation = [0.597,-0.453, 0.588, 0.303]
+            euler = [-3.018, -1.558, 0.076]  # 可自行放寬
+            quat = R.from_euler('xyz', euler).as_quat()
+            quat = [quat[-1]] + quat[:-1]
+            cube_orientation = [ -0.071,0.708, 0.070, 0.699]#[0.597,-0.453, 0.588, 0.303]
             if past_pose is None:
                 past_pose = cube_position
 
             # 如果目标位置变化，计划新路径
             if np.linalg.norm(cube_position - past_pose) > 1e-3:
                 #print("關節 : ",idx_list)
-                ik_goal = Pose(position=tensor_args.to_device(cube_position), quaternion=tensor_args.to_device(cube_orientation))
+                #ik_goal = Pose(position=tensor_args.to_device(cube_position), quaternion=tensor_args.to_device(cube_orientation))
+                ik_goal = Pose(position=tensor_args.to_device(cube_position), quaternion=tensor_args.to_device(quat))
+
                 plan_config = MotionGenPlanConfig(enable_graph=True,max_attempts=20)
                 
                 result = motion_gen.plan_single(cu_js.unsqueeze(0), ik_goal, plan_config)
@@ -216,13 +222,19 @@ def main():
 
                 if result.success.item():
                     print("起始座標 : ",cu_js.unsqueeze(0))
-                    print("末端座標 : ",ik_goal)
+                    print("cu_js 關節 : ",cu_js)
+                    
                     cmd_plan = result.get_interpolated_plan()
                     cmd_plan = motion_gen.get_full_js(cmd_plan)
+                   
                     idx_list = [robot.get_dof_index(x) for x in robot.dof_names if x in cmd_plan.joint_names]
                     print("關節2 : ",robot.dof_names)
-                    
-                    cmd_plan = cmd_plan.get_ordered_joint_state(robot.dof_names)
+                    print("關節3 : ",idx_list)
+                    valid_joint_names = [j for j in robot.dof_names if j in cmd_plan.joint_names]
+
+                    #cmd_plan = cmd_plan.get_ordered_joint_state(robot.dof_names)
+                    cmd_plan = cmd_plan.get_ordered_joint_state(valid_joint_names)
+                    idx_list = [robot.get_dof_index(j) for j in valid_joint_names]
                     cmd_idx = 0
 
                 past_pose = cube_position
@@ -239,7 +251,7 @@ def main():
                     print(f"应用关节动作时出错: {e}")
                     
         except Exception as e:
-            print(f"主循环中出错: {e}")
+            print(f"主循环中出错: {e}\n, {traceback.print_exc()}")
 
     simulation_app.close()
 

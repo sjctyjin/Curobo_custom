@@ -329,6 +329,12 @@ def main():
 
         # position and orientation of target virtual cube:
         cube_position, cube_orientation = target.get_world_pose()
+        #print("Key :",target_links.keys())
+
+        #print("當前 Cube 1 位置 : ", target_links["arm1_gripper_base"].get_world_pose())
+        
+        #print("當前 Cube 2 位置 : ", target_links["arm2_gripper_base"].get_world_pose())
+
 
         if past_pose is None:
             past_pose = cube_position
@@ -375,7 +381,7 @@ def main():
             # Set EE teleop goals, use cube for simple non-vr init:
             ee_translation_goal = cube_position
             ee_orientation_teleop_goal = cube_orientation
-
+            ee_orientation_teleop_goal = [ 0.597,-0.453, 0.588, 0.303]
             # compute curobo solution:
             ik_goal = Pose(
                 position=tensor_args.to_device(ee_translation_goal),
@@ -385,6 +391,12 @@ def main():
             link_poses = {}
             for i in target_links.keys():
                 c_p, c_rot = target_links[i].get_world_pose()
+                c_rot = [0.881, 0.010, 0.472, 0.007]
+                # print("關節名稱 : ",i)
+                # print(f"{i} : ",c_p)
+                # print(f"{i} : ",c_rot)
+                # print(f"第一座標 : ",ee_translation_goal)
+                # print(f"第一姿態 : ",ee_orientation_teleop_goal)
                 link_poses[i] = Pose(
                     position=tensor_args.to_device(c_p),
                     quaternion=tensor_args.to_device(c_rot),
@@ -392,14 +404,20 @@ def main():
             result = motion_gen.plan_single(
                 cu_js.unsqueeze(0), ik_goal, plan_config.clone(), link_poses=link_poses
             )
-
+            
             succ = result.success.item()
+
+            
+
             if succ:
                 cmd_plan = result.get_interpolated_plan()
                 cmd_plan = motion_gen.get_full_js(cmd_plan)
                 # get only joint names that are in both:
+
                 idx_list = []
+
                 common_js_names = []
+
                 for x in sim_js_names:
                     if x in cmd_plan.joint_names:
                         idx_list.append(robot.get_dof_index(x))
@@ -416,6 +434,8 @@ def main():
         if cmd_plan is not None:
             cmd_state = cmd_plan[cmd_idx]
 
+            print("輸出結果-poition",cmd_state.position)
+            print("輸出結果-joint",cmd_state.joint_names)
             # get full dof state
             art_action = ArticulationAction(
                 cmd_state.position.cpu().numpy(),

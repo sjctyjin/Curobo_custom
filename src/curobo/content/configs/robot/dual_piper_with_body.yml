@@ -1,0 +1,272 @@
+##
+## Copyright (c) 2023 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+##
+## NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
+## property and proprietary rights in and to this material, related
+## documentation and any modifications thereto. Any use, reproduction,
+## disclosure or distribution of this material and related documentation
+## without an express license agreement from NVIDIA CORPORATION or
+## its affiliates is strictly prohibited.
+##
+
+robot_cfg:
+  kinematics:
+    use_usd_kinematics: False  # 添加此参数
+    usd_path: "robot/dual_piper_description/dual_piper.usd" 
+    usd_robot_root: "/robot"
+    isaac_usd_path: ""
+    # usd_flip_joints: {
+    #    "joint1",  # 尝试翻转第一个关节方向
+    #    "joint2",
+    #    "joint3",
+    #    "joint4": "Z",
+    #    "joint5": "Z",
+    #   "joint6"
+    # }
+    # usd_flip_joints: {
+    #    "joint1": "Z",  # 尝试翻转第一个关节方向
+    #    "joint2": "Z",
+    #    "joint3": "Z",
+    #    "joint4": "Z",
+    #    "joint5": "Z",
+    #   "joint6": "Z"
+    # }
+    usd_flip_joint_limits: []
+
+    urdf_path: "robot/dual_piper_description/dual_piper.urdf"
+    asset_root_path: "robot/dual_piper_description"
+    
+    base_link: "base_link"
+    ee_link:  "arm2_gripper_point"
+    link_names: [ "arm1_gripper_point", "arm2_gripper_point"]
+    #link_names: null
+    lock_joints: {
+      #"arm1_joint8": 0.0,"arm2_joint8": 0.0,
+      "dummy_joint1":0.0,
+      "dummy_joint2":0.0,
+      "dummy_joint3":0.0,
+      "dummy_joint4":0.0,
+      "dummy_joint5":0.0,
+      "dummy_joint6":0.0,
+    }
+
+    extra_links: null
+
+    collision_link_names: [
+      "base_link",
+      "arm1_link1", "arm1_link2", "arm1_link3", "arm1_link4",
+      "arm1_link5", "arm1_link6", "arm1_gripper_base",
+      "arm2_link1", "arm2_link2", "arm2_link3", "arm2_link4",
+      "arm2_link5", "arm2_link6", "arm2_gripper_base",
+      "link1_v1_1","link2_3_v1_1","link4_v1_1","link5_v1_1","link6_v1_1","link7_v3_1"
+    ]
+    collision_spheres:
+      base_link:
+        - "center": [0.0, 0.0, 0.584]
+          "radius": 0.1
+        - "center": [0.0, 0.0, 1.179]
+          "radius": 0.1
+        - "center": [0.0, 0.0, 0.73]
+          "radius": 0.1
+        - "center": [0.0, 0.0, 0.877]
+          "radius": 0.1
+        - "center": [0.0, 0.0, 1.024]
+          "radius": 0.1
+        - "center": [0.0,0.224, 1.3]
+          "radius": 0.01
+        - "center": [0.0,-0.229, 1.3]
+          "radius": 0.01
+        - "center": [0.0,0.134, 1.3]
+          "radius": 0.01
+        - "center": [ 0.0,0.043, 1.3]
+          "radius": 0.01
+        - "center": [ 0.0,-0.048, 1.3]
+          "radius": 0.01
+        - "center": [ 0.0,-0.139, 1.3]
+          "radius": 0.01
+      arm1_link1:
+        - "center": [-0.0, -0.0, -0.08]
+          "radius": 0.02
+        - "center": [-0.0, -0.0, 0.0]
+          "radius": 0.02
+      arm1_link2: 
+        - "center": [0.072, -0.007, -0.0]
+          "radius": 0.02
+        - "center": [0.292, -0.004, -0.0]
+          "radius": 0.02
+        - "center": [0.13, -0.023, -0.0]
+          "radius": 0.02
+        - "center": [0.186, -0.033, -0.0]
+          "radius": 0.02
+      arm1_link3:
+        - "center": [-0.015, -0.049, 0.0]
+          "radius": 0.022
+        - "center": [-0.021, -0.186, 0.0]
+          "radius": 0.025
+        - "center": [-0.021, -0.092, 0.0]
+          "radius": 0.02
+        - "center": [-0.023, -0.135, 0.0]
+          "radius": 0.022
+      arm1_link4:
+        - "center": [0.0, 0.0, 0.0]
+          "radius": 0.025
+      arm1_link5:
+        - "center": [-0.001, -0.06, 0.0]
+          "radius": 0.025
+      arm1_link6:
+        - "center": [-0.001, -0.06, 0.0]
+          "radius": 0.00
+      arm1_gripper_base:
+        - "center": [0.002, 0.0, 0.025]
+          "radius": 0.025
+      arm1_link7:
+        - "center": [-0.005, -0.014, -0.057]
+          "radius": 0.02
+        - "center": [-0.002, -0.008, -0.028]
+          "radius": 0.02
+      arm2_link1:
+        - "center": [-0.0, -0.0, -0.08]
+          "radius": 0.02
+        - "center": [0.0, 0.0, 0.0]
+          "radius": 0.02
+      arm2_link2:
+        - "center": [0.076, -0.014, -0.0]
+          "radius": 0.02
+        - "center": [0.287, -0.002, -0.0]
+          "radius": 0.02
+        - "center": [0.13, -0.021, -0.0]
+          "radius": 0.025
+        - "center": [0.183, -0.034, -0.0]
+          "radius": 0.025
+        - "center": [0.237, -0.026, -0.0]
+          "radius": 0.025
+      arm2_link3:
+        - "center": [-0.018, -0.053, 0.0]
+          "radius": 0.02
+        - "center": [-0.023, -0.185, 0.0]
+          "radius": 0.02
+        - "center": [-0.019, -0.089, 0.0]
+          "radius": 0.025
+        - "center": [-0.02, -0.119, 0.0]
+          "radius": 0.025
+        - "center": [-0.022, -0.149, 0.0]
+          "radius": 0.025
+      arm2_link4:
+        - "center": [0.0, 0.0, 0.0]
+          "radius": 0.025
+      arm2_link5:
+        - "center": [0.005, -0.061, 0.0]
+          "radius": 0.025
+      arm2_link6:
+        - "center": [-0.001, -0.06, 0.0]
+          "radius": 0.00
+      arm2_gripper_base:
+        - "center": [0.002, 0.0, 0.028]
+          "radius": 0.025
+      arm2_link7:
+        - "center": [-0.005, -0.011, -0.048]
+          "radius": 0.02
+        - "center": [-0.002, -0.009, -0.024]
+          "radius": 0.02
+      link1_v1_1:
+        - "center": [0.0, 0.0, -0.053]
+          "radius": 0.01
+      link2_3_v1_1:
+        - "center": [0.025, 0.0, 0.0]
+          "radius": 0.01
+        - "center": [0.005, 0.0, 0.165]
+          "radius": 0.01
+        - "center": [0.018, 0.0, 0.055]
+          "radius": 0.01
+        - "center": [0.011, 0.0, 0.11]
+          "radius": 0.01
+      link4_v1_1:
+        - "center": [-0.013, -0.039, 0.058]
+          "radius": 0.01
+      link5_v1_1:
+        - "center": [0.0, 0.041, 0.0]
+          "radius": 0.01
+        - "center": [-0.012, 0.103, 0.0]
+          "radius": 0.01
+      link6_v1_1:
+        - "center": [-0.024, 0.077, 0.0]
+          "radius": 0.01
+      link7_v3_1:
+        - "center": [-0.024, 0.077, 0.0]
+          "radius": 0.0005
+
+    collision_sphere_buffer: 0.03
+    extra_collision_spheres: {}
+    self_collision_ignore: {
+      "arm1_link1": ["arm1_base_link", "arm1_link2"],
+      "arm1_link2": ["arm1_link1", "arm1_link3"],
+      "arm1_link3": ["arm1_link2", "arm1_link4"],
+      "arm1_link4": ["arm1_link3", "arm1_link5"],
+      "arm1_link5": ["arm1_link4", "arm1_link6"],
+      "arm1_link6": ["arm1_link5", "arm1_link7"],
+      "arm1_gripper_base":["arm1_link5","arm1_link6","arm1_link7"],
+      "arm2_link1": ["arm2_base_link", "arm2_link2"],
+      "arm2_link2": ["arm2_link1", "arm2_link3"],
+      "arm2_link3": ["arm2_link2", "arm2_link4"],
+      "arm2_link4": ["arm2_link3", "arm2_link5"],
+      "arm2_link5": ["arm2_link4", "arm2_link6"],
+      "arm2_link6": ["arm2_link5", "arm2_link7"],
+      "arm2_gripper_base":["arm2_link5","arm2_link6","arm2_link7"],
+
+      "link2_3_v1_1": ["link1_v1_1", "link4_v1_1"],
+      "link4_v1_1": ["link2_3_v1_1", "link5_v1_1"],
+      "link5_v1_1": ["link4_v1_1", "link6_v1_1"],
+      "link6_v1_1": ["link5_v1_1", "link7_v3_1"],
+      "link7_v3_1": ["link6_v1_1"],
+
+      
+      }
+    self_collision_buffer: {
+      'arm1_link1': 0.02,
+      'arm1_link2': 0.02, 
+      'arm1_link3': 0.02, 
+      'arm1_link4': 0.01,
+      'arm1_link5': 0.01,
+      'arm1_link6': 0.05,
+      'arm1_link7': 0.05,
+      'arm1_gripper_base': 0.05,
+      'arm2_link1': 0.02,
+      'arm2_link2': 0.02, 
+      'arm2_link3': 0.02, 
+      'arm2_link4': 0.01,
+      'arm2_link5': 0.01,
+      'arm2_link6': 0.05,
+      'arm2_link7': 0.05,
+      'arm2_gripper_base': 0.05,
+      "link2_3_v1_1": 0.02,
+      "link4_v1_1": 0.02,
+      "link5_v1_1": 0.02,
+      "link6_v1_1": 0.02,
+      "link7_v3_1": 0.02,
+      } 
+      
+    use_global_cumul: True
+    mesh_link_names: [
+      "arm1_link1", "arm1_link2", "arm1_link3", "arm1_link4",
+      "arm1_link5", "arm1_link6",
+      "arm2_link1", "arm2_link2", "arm2_link3", "arm2_link4",
+      "arm2_link5", "arm2_link6",
+      "link1_v1_1","link2_3_v1_1","link4_v1_1","link5_v1_1","link6_v1_1","link7_v3_1"
+
+    ] # List[str]
+
+    cspace:
+      joint_names: [
+        'arm1_joint1','arm1_joint2', 'arm1_joint3','arm1_joint4' ,'arm1_joint5', 'arm1_joint6',
+        'arm2_joint1','arm2_joint2', 'arm2_joint3','arm2_joint4' ,'arm2_joint5', 'arm2_joint6',
+        'dummy_joint1','dummy_joint2','dummy_joint3','dummy_joint4','dummy_joint5','dummy_joint6'
+      ]
+      retract_config:  [0.0, 0.75, -1.1, 0.0, 0.5, -1.57,0.0, 0.75, -1.1, 0.0, 0.5, 0.0, 0.0,0.0,0.0,0.0,0.0,0.0]
+      null_space_weight:  [1.0, 1.0, 1.0, 1.0, 1.0, 1.0,1.0, 1.0, 1.0, 1.0, 1.0, 1.0,1.0,1.0, 1.0, 1.0, 1.0, 1.0]
+      cspace_distance_weight: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0,1.0, 1.0, 1.0, 1.0, 1.0, 1.0,1.0,1.0, 1.0, 1.0, 1.0, 1.0]
+      max_jerk: 500.0
+      max_acceleration: 12.0
+      position_limit_clip: 0.1
+      
+      
+      
