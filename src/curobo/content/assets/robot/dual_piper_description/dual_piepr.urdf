@@ -70,7 +70,7 @@
   <joint name="arm1_fixed_base_joint" type="fixed">
     <parent link="base_link"/>
     <child link="arm1_base_link"/>
-    <origin rpy="3.14 0 0" xyz="0.0 -0.2051.5"/>
+    <origin rpy="3.14 0 0" xyz="0.0 -0.205 1.5"/>
   </joint>
   <!-- 第一关节和链接 -->
   <link name="arm1_link1">

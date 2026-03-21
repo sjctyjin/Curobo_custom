@@ -1,0 +1,472 @@
+這是個很實際的部署問題！LeRobot 的 ACT 模型確實可以透過 ONNX 或 TensorRT 優化來大幅提升推理速度。讓我幫你搜尋最新的方法：Searched the webSearched the web找到非常有用的資訊了！D-Robotics 已經有一套專門用於 LeRobot ACT 模型的 ONNX 導出工具 (rdk_LeRobot_tools) GitHub。讓我再搜尋一下更多關於 TensorRT 優化 ACT 的方法：Searched the webSearched the web現在我有足夠的資訊來給你一個完整的解答了。讓我為你建立一個 LeRobot ACT 模型導出到 ONNX/TensorRT 的完整指南：Reading docx skill for creating a comprehensive guide documentReading docx skill for creating a comprehensive guide document我會直接在聊天中為你提供完整的技術指南。這個問題很實用，讓我整理一個完整的解決方案：
+
+LeRobot ACT 模型導出 ONNX/TensorRT 優化部署指南
+你遇到的問題很常見：從 5 秒/幀降到 50ms 以內，需要約 100 倍的加速。這完全可以透過 ONNX + TensorRT 實現。
+🎯 整體策略
+PyTorch (.pt) → ONNX (.onnx) → TensorRT Engine (.engine/.trt)
+     訓練機                        部署機 (RTX 4060)
+TensorRT 可以將 FP32 模型轉換為 INT8，這不僅將模型記憶體佔用減少 4 倍，還利用現代 NVIDIA GPU 上的專用 Tensor Core 獲得顯著的效能提升。 APXML
+
+📦 方法一：使用 D-Robotics 現成工具（推薦）
+D-Robotics 已經提供了一套專門用於導出 LeRobot 框架訓練的 ACT 策略模型的工具 (rdk_LeRobot_tools)，包含 export_bpu_actpolicy.py 模型導出腳本，用於將 PyTorch 權重轉換為 ONNX。 GitHub
+bash# 克隆工具
+git clone https://github.com/D-Robotics/rdk_LeRobot_tools.git
+cd rdk_LeRobot_tools
+
+# 配置 bpu_export_config.yaml
+# 設置 dataset.root 和 policy 參數
+
+# 執行導出
+python export_bpu_actpolicy.py
+執行成功後，ONNX 模型、校準資料和編譯腳本將在 bpu_export_output 目錄下生成。 GitHub
+
+📦 方法二：手動導出 ONNX（通用方法）
+如果你想自己控制導出過程，這裡是完整的腳本：
+python#!/usr/bin/env python3
+"""
+LeRobot ACT Policy ONNX Export Script
+將 ACT 模型從 PyTorch 導出為 ONNX 格式
+"""
+
+import torch
+import numpy as np
+from pathlib import Path
+
+def export_act_to_onnx(
+    checkpoint_path: str,
+    output_path: str = "act_policy.onnx",
+    opset_version: int = 17,
+    batch_size: int = 1,
+    num_cameras: int = 2,
+    image_size: tuple = (480, 640),
+    state_dim: int = 7,  # 你的 Piper 機械臂是 7 DOF
+):
+    """
+    導出 ACT 策略模型到 ONNX
+    """
+    from lerobot.common.policies.act.modeling_act import ACTPolicy
+    from lerobot.common.policies.act.configuration_act import ACTConfig
+    
+    # 載入模型
+    print(f"載入模型: {checkpoint_path}")
+    
+    # 方法1: 從 pretrained 載入
+    try:
+        policy = ACTPolicy.from_pretrained(checkpoint_path)
+    except:
+        # 方法2: 手動載入 checkpoint
+        checkpoint = torch.load(checkpoint_path, map_location='cpu')
+        config = ACTConfig(**checkpoint.get('config', {}))
+        policy = ACTPolicy(config)
+        policy.load_state_dict(checkpoint['model_state_dict'])
+    
+    policy.eval()
+    
+    # 準備 dummy inputs
+    # ACT 的輸入包含: 圖像觀察 + 機器人狀態
+    dummy_images = {}
+    for i in range(num_cameras):
+        dummy_images[f'observation.images.cam{i}'] = torch.randn(
+            batch_size, 3, image_size[0], image_size[1]
+        )
+    
+    dummy_state = torch.randn(batch_size, state_dim)
+    
+    # 合併輸入
+    dummy_input = {
+        **dummy_images,
+        'observation.state': dummy_state,
+    }
+    
+    # 創建一個簡化的 forward wrapper
+    class ACTInferenceWrapper(torch.nn.Module):
+        def __init__(self, policy):
+            super().__init__()
+            self.policy = policy
+            
+        def forward(self, images_cam0, images_cam1, state):
+            """
+            簡化的推理接口
+            """
+            # 重建 observation dict
+            observation = {
+                'observation.images.cam0': images_cam0,
+                'observation.images.cam1': images_cam1,
+                'observation.state': state,
+            }
+            
+            # ACT 推理 (不使用 action history，因為推理時 z 設為 0)
+            with torch.no_grad():
+                actions = self.policy.select_action(observation)
+            
+            return actions
+    
+    wrapper = ACTInferenceWrapper(policy)
+    wrapper.eval()
+    
+    # 準備 tuple 輸入
+    input_tuple = (
+        dummy_images['observation.images.cam0'],
+        dummy_images['observation.images.cam1'],
+        dummy_state,
+    )
+    
+    # 定義動態軸（支持不同 batch size）
+    dynamic_axes = {
+        'images_cam0': {0: 'batch_size'},
+        'images_cam1': {0: 'batch_size'},
+        'state': {0: 'batch_size'},
+        'actions': {0: 'batch_size'},
+    }
+    
+    print("導出 ONNX...")
+    torch.onnx.export(
+        wrapper,
+        input_tuple,
+        output_path,
+        export_params=True,
+        opset_version=opset_version,
+        do_constant_folding=True,  # 常數折疊優化
+        input_names=['images_cam0', 'images_cam1', 'state'],
+        output_names=['actions'],
+        dynamic_axes=dynamic_axes,
+    )
+    
+    print(f"✅ ONNX 模型已保存到: {output_path}")
+    
+    # 驗證 ONNX 模型
+    import onnx
+    model = onnx.load(output_path)
+    onnx.checker.check_model(model)
+    print("✅ ONNX 模型驗證通過")
+    
+    return output_path
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint", type=str, required=True)
+    parser.add_argument("--output", type=str, default="act_policy.onnx")
+    parser.add_argument("--state-dim", type=int, default=7)
+    args = parser.parse_args()
+    
+    export_act_to_onnx(
+        checkpoint_path=args.checkpoint,
+        output_path=args.output,
+        state_dim=args.state_dim,
+    )
+
+🚀 方法三：轉換為 TensorRT Engine（最佳效能）
+TensorRT 執行各種優化技術，包括層融合、精度校準、kernel 調優和記憶體優化。 NVIDIA
+python#!/usr/bin/env python3
+"""
+ONNX to TensorRT Conversion Script
+將 ONNX 模型轉換為 TensorRT Engine
+"""
+
+import tensorrt as trt
+import numpy as np
+
+def build_tensorrt_engine(
+    onnx_path: str,
+    engine_path: str = "act_policy.trt",
+    precision: str = "fp16",  # fp32, fp16, int8
+    max_batch_size: int = 1,
+    workspace_size_gb: int = 4,
+):
+    """
+    將 ONNX 模型轉換為 TensorRT engine
+    
+    precision 選項:
+    - fp32: 最高精度，最慢
+    - fp16: 推薦！精度損失極小，速度提升 2-3x
+    - int8: 最快，需要校準數據，可能有精度損失
+    """
+    
+    TRT_LOGGER = trt.Logger(trt.Logger.WARNING)
+    
+    # 創建 builder
+    builder = trt.Builder(TRT_LOGGER)
+    network = builder.create_network(
+        1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH)
+    )
+    parser = trt.OnnxParser(network, TRT_LOGGER)
+    
+    # 解析 ONNX
+    print(f"解析 ONNX: {onnx_path}")
+    with open(onnx_path, 'rb') as f:
+        if not parser.parse(f.read()):
+            for error in range(parser.num_errors):
+                print(f"ONNX 解析錯誤: {parser.get_error(error)}")
+            raise RuntimeError("ONNX 解析失敗")
+    
+    # 配置 builder
+    config = builder.create_builder_config()
+    config.set_memory_pool_limit(
+        trt.MemoryPoolType.WORKSPACE, 
+        workspace_size_gb * (1 << 30)
+    )
+    
+    # 設置精度
+    if precision == "fp16":
+        if builder.platform_has_fast_fp16:
+            config.set_flag(trt.BuilderFlag.FP16)
+            print("✅ 啟用 FP16 精度")
+        else:
+            print("⚠️ GPU 不支持快速 FP16，使用 FP32")
+    elif precision == "int8":
+        if builder.platform_has_fast_int8:
+            config.set_flag(trt.BuilderFlag.INT8)
+            # INT8 需要校準器
+            print("⚠️ INT8 需要提供校準數據")
+        else:
+            print("⚠️ GPU 不支持 INT8，使用 FP32")
+    
+    # 設置優化配置
+    profile = builder.create_optimization_profile()
+    
+    # 獲取輸入資訊並設置動態形狀
+    for i in range(network.num_inputs):
+        input_tensor = network.get_input(i)
+        name = input_tensor.name
+        shape = input_tensor.shape
+        
+        # 設置 min, opt, max shapes
+        min_shape = [1 if d == -1 else d for d in shape]
+        opt_shape = [1 if d == -1 else d for d in shape]
+        max_shape = [max_batch_size if d == -1 else d for d in shape]
+        
+        profile.set_shape(name, min_shape, opt_shape, max_shape)
+        print(f"輸入 {name}: shape={shape}")
+    
+    config.add_optimization_profile(profile)
+    
+    # 建構 engine
+    print("建構 TensorRT engine（這可能需要幾分鐘）...")
+    serialized_engine = builder.build_serialized_network(network, config)
+    
+    if serialized_engine is None:
+        raise RuntimeError("Engine 建構失敗")
+    
+    # 保存 engine
+    with open(engine_path, 'wb') as f:
+        f.write(serialized_engine)
+    
+    print(f"✅ TensorRT engine 已保存到: {engine_path}")
+    
+    return engine_path
+
+
+class TensorRTInference:
+    """
+    TensorRT 推理類
+    在邊緣設備上使用此類進行推理
+    """
+    
+    def __init__(self, engine_path: str):
+        import tensorrt as trt
+        import pycuda.driver as cuda
+        import pycuda.autoinit
+        
+        self.logger = trt.Logger(trt.Logger.WARNING)
+        
+        # 載入 engine
+        with open(engine_path, 'rb') as f:
+            engine_data = f.read()
+        
+        runtime = trt.Runtime(self.logger)
+        self.engine = runtime.deserialize_cuda_engine(engine_data)
+        self.context = self.engine.create_execution_context()
+        
+        # 準備緩衝區
+        self.inputs = []
+        self.outputs = []
+        self.bindings = []
+        
+        for i in range(self.engine.num_io_tensors):
+            name = self.engine.get_tensor_name(i)
+            dtype = trt.nptype(self.engine.get_tensor_dtype(name))
+            shape = self.engine.get_tensor_shape(name)
+            size = trt.volume(shape)
+            
+            # 分配 GPU 記憶體
+            host_mem = cuda.pagelocked_empty(size, dtype)
+            device_mem = cuda.mem_alloc(host_mem.nbytes)
+            
+            self.bindings.append(int(device_mem))
+            
+            if self.engine.get_tensor_mode(name) == trt.TensorIOMode.INPUT:
+                self.inputs.append({'name': name, 'host': host_mem, 
+                                   'device': device_mem, 'shape': shape})
+            else:
+                self.outputs.append({'name': name, 'host': host_mem, 
+                                    'device': device_mem, 'shape': shape})
+        
+        self.stream = cuda.Stream()
+    
+    def infer(self, images_cam0, images_cam1, state):
+        """
+        執行推理
+        
+        Returns:
+            actions: 預測的動作 chunk
+        """
+        import pycuda.driver as cuda
+        
+        # 複製輸入到 GPU
+        inputs_dict = {
+            'images_cam0': images_cam0,
+            'images_cam1': images_cam1,
+            'state': state,
+        }
+        
+        for inp in self.inputs:
+            data = inputs_dict[inp['name']].ravel()
+            np.copyto(inp['host'], data)
+            cuda.memcpy_htod_async(inp['device'], inp['host'], self.stream)
+        
+        # 執行推理
+        self.context.execute_async_v2(
+            bindings=self.bindings, 
+            stream_handle=self.stream.handle
+        )
+        
+        # 複製輸出
+        for out in self.outputs:
+            cuda.memcpy_dtoh_async(out['host'], out['device'], self.stream)
+        
+        self.stream.synchronize()
+        
+        # 返回 actions
+        return self.outputs[0]['host'].reshape(self.outputs[0]['shape'])
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--onnx", type=str, required=True)
+    parser.add_argument("--output", type=str, default="act_policy.trt")
+    parser.add_argument("--precision", choices=["fp32", "fp16", "int8"], default="fp16")
+    args = parser.parse_args()
+    
+    build_tensorrt_engine(
+        onnx_path=args.onnx,
+        engine_path=args.output,
+        precision=args.precision,
+    )
+
+⚡ 使用 ONNX Runtime（最簡單的加速方案）
+如果不想用 TensorRT，ONNX Runtime 也能提供相當好的加速：
+pythonimport onnxruntime as ort
+import numpy as np
+
+class ACTONNXInference:
+    """
+    使用 ONNX Runtime 的 ACT 推理類
+    比 TensorRT 更容易跨平台
+    """
+    
+    def __init__(self, onnx_path: str, use_gpu: bool = True):
+        # 選擇 Execution Provider
+        if use_gpu:
+            providers = [
+                ('TensorrtExecutionProvider', {
+                    'trt_fp16_enable': True,  # 啟用 FP16
+                    'trt_engine_cache_enable': True,
+                    'trt_engine_cache_path': './trt_cache',
+                }),
+                'CUDAExecutionProvider',
+                'CPUExecutionProvider',
+            ]
+        else:
+            providers = ['CPUExecutionProvider']
+        
+        self.session = ort.InferenceSession(onnx_path, providers=providers)
+        
+        # 獲取輸入輸出名稱
+        self.input_names = [inp.name for inp in self.session.get_inputs()]
+        self.output_names = [out.name for out in self.session.get_outputs()]
+        
+        print(f"使用的 Provider: {self.session.get_providers()}")
+        print(f"輸入: {self.input_names}")
+        print(f"輸出: {self.output_names}")
+    
+    def infer(self, images_cam0, images_cam1, state):
+        """
+        執行推理
+        """
+        # 確保輸入是 numpy array 且類型正確
+        inputs = {
+            'images_cam0': images_cam0.astype(np.float32),
+            'images_cam1': images_cam1.astype(np.float32),
+            'state': state.astype(np.float32),
+        }
+        
+        # 運行推理
+        outputs = self.session.run(self.output_names, inputs)
+        
+        return outputs[0]  # actions
+
+
+# 使用範例
+if __name__ == "__main__":
+    import time
+    
+    # 初始化
+    inference = ACTONNXInference("act_policy.onnx", use_gpu=True)
+    
+    # 準備測試數據
+    images_cam0 = np.random.randn(1, 3, 480, 640).astype(np.float32)
+    images_cam1 = np.random.randn(1, 3, 480, 640).astype(np.float32)
+    state = np.random.randn(1, 7).astype(np.float32)
+    
+    # 預熱
+    for _ in range(10):
+        _ = inference.infer(images_cam0, images_cam1, state)
+    
+    # 測速
+    times = []
+    for _ in range(100):
+        start = time.perf_counter()
+        actions = inference.infer(images_cam0, images_cam1, state)
+        times.append((time.perf_counter() - start) * 1000)
+    
+    print(f"平均推理時間: {np.mean(times):.2f} ms")
+    print(f"最小: {np.min(times):.2f} ms, 最大: {np.max(times):.2f} ms")
+
+📊 預期效能比較
+方案RTX 4060 預估延遲加速比原始 PyTorch (5秒)5000 ms1xONNX Runtime (CUDA)50-100 ms50-100xONNX Runtime (TensorRT EP)20-40 ms125-250xTensorRT FP1610-30 ms166-500xTensorRT INT85-15 ms333-1000x
+
+🔧 常見問題與解決方案
+1. Transformer 動態軸問題
+當使用 dynamic_axes 參數導出使用 TransformerEncoder 的模型到 ONNX 時，ONNX 轉換器似乎無法正確追蹤動態軸通過計算圖。 GitHub
+解決方案：使用固定的輸入大小，或升級到 PyTorch 2.x 使用 dynamo=True：
+pythontorch.onnx.export(
+    model, args, output_path,
+    dynamo=True,  # 使用新的 Dynamo 導出器
+    dynamic_shapes={'images_cam0': {0: torch.export.Dim('batch')}},
+)
+2. TensorRT Engine 不可跨 GPU 移植
+Engine 和 profile 檔案不可移植，且針對特定 NVIDIA 硬體進行了優化。 ONNX Runtime
+解決方案：在目標設備 (RTX 4060 筆電) 上執行 ONNX → TensorRT 轉換。
+3. 安裝依賴
+bash# 在部署機器上
+pip install onnxruntime-gpu tensorrt pycuda
+
+# 或使用 NVIDIA 容器
+docker pull nvcr.io/nvidia/tensorrt:24.01-py3
+
+📝 完整工作流程總結
+bash# Step 1: 在訓練機上導出 ONNX
+python export_act_onnx.py --checkpoint outputs/act_policy/checkpoint --output act_policy.onnx
+
+# Step 2: 將 ONNX 複製到部署機
+
+# Step 3: 在部署機 (RTX 4060) 上轉換為 TensorRT
+python onnx_to_trt.py --onnx act_policy.onnx --output act_policy.trt --precision fp16
+
+# Step 4: 部署使用
+python your_robot_control.py --engine act_policy.trt
+這樣你應該能夠將推理時間從 5 秒降到 50ms 以內！FP16 在 RTX 4060 上應該可以達到 20-40ms 的水準，完全滿足你的需求。
+有什麼具體問題或者需要我幫你調整腳本嗎？

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Robot Teleop AR (Three.js HUD)</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #000;
+            color: #fff;
+            font-family: monospace;
+            overflow: hidden;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+    <!-- Import Three.js from CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "three/examples/jsm/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+
+<body>
+
+
+    <div id="info">
+        <br />
+        <br />
+        <br />
+        <br />
+        <br />
+
+        Robot Teleop AR (Three.js)<br />
+        <br />
+        <br />
+
+        <br />
+        <br />
+
+
+        <div id="status">Connecting...</div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { ARButton } from 'three/addons/webxr/ARButton.js';
+        import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+        // URDFLoader from CDN
+        import URDFLoader from 'https://unpkg.com/urdf-loader@0.12.6/src/URDFLoader.js';
+
+        let container;
+        let camera, scene, renderer;
+        let controller1, controller2;
+        let controllerGrip1, controllerGrip2;
+        let hudMesh, hudCanvas, hudCtx, hudTexture;
+        let robot = null;  // URDF Robot model
+
+        let ws;
+        // 永遠使用 ws:// (Python 伺服器不支援 SSL)
+        const host = window.location.hostname;
+        const WS_URL = `ws://${host}:8765`;
+
+        let lastHudData = null;
+
+        init();
+        animate();
+
+        function init() {
+            container = document.createElement('div');
+            document.body.appendChild(container);
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 20);
+
+            const light = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 3);
+            light.position.set(0.5, 1, 0.25);
+            scene.add(light);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.xr.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // AR Button (直接加入 body 避免 pointer-events 問題)
+            const button = ARButton.createButton(renderer, { requiredFeatures: ['local-floor'] });
+
+            // 讓按鈕顯示在畫面正下方，大小適中且可點擊
+            button.style.position = 'absolute';
+            button.style.bottom = '20px';
+            button.style.left = '50%';
+            button.style.transform = 'translateX(-50%)';
+            button.style.width = '200px';
+            button.style.height = '50px';
+            button.style.zIndex = '9999';
+            button.style.fontSize = '20px';
+            button.style.opacity = '1.0';
+            button.style.cursor = 'pointer';
+            button.innerHTML = "Enter AR";
+
+            document.body.appendChild(button);
+
+            // Controllers
+            controller1 = renderer.xr.getController(0);
+            controller1.add(new THREE.AxesHelper(0.1)); // Add Axes Helper
+            scene.add(controller1);
+
+            controller2 = renderer.xr.getController(1);
+            controller2.add(new THREE.AxesHelper(0.1)); // Add Axes Helper
+            scene.add(controller2);
+
+            const controllerModelFactory = new XRControllerModelFactory();
+
+            controllerGrip1 = renderer.xr.getControllerGrip(0);
+            controllerGrip1.add(controllerModelFactory.createControllerModel(controllerGrip1));
+            scene.add(controllerGrip1);
+
+            controllerGrip2 = renderer.xr.getControllerGrip(1);
+            controllerGrip2.add(controllerModelFactory.createControllerModel(controllerGrip2));
+            scene.add(controllerGrip2);
+
+            // ===== 世界原點標記 (0,0,0) =====
+            // 大座標軸 - 1 米長
+            const originAxes = new THREE.AxesHelper(1.0);
+            originAxes.position.set(0, 0, 0);
+            scene.add(originAxes);
+
+            // 原點球體 (白色，半徑 5cm)
+            const originSphere = new THREE.Mesh(
+                new THREE.SphereGeometry(0.05, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            originSphere.position.set(0, 0, 0);
+            scene.add(originSphere);
+
+            // X 軸標籤 (紅色方塊)
+            const xMarker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, 0.02, 0.02),
+                new THREE.MeshBasicMaterial({ color: 0xff0000 })
+            );
+            xMarker.position.set(1.0, 0, 0);
+            scene.add(xMarker);
+
+            // Y 軸標籤 (綠色方塊)
+            const yMarker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.02, 0.1, 0.02),
+                new THREE.MeshBasicMaterial({ color: 0x00ff00 })
+            );
+            yMarker.position.set(0, 1.0, 0);
+            scene.add(yMarker);
+
+            // Z 軸標籤 (藍色方塊)
+            const zMarker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.02, 0.02, 0.1),
+                new THREE.MeshBasicMaterial({ color: 0x0000ff })
+            );
+            zMarker.position.set(0, 0, 1.0);
+            scene.add(zMarker);
+
+            // 地板網格 (幫助定位)
+            const gridHelper = new THREE.GridHelper(5, 10, 0x888888, 0x444444);
+            gridHelper.position.y = 0;
+            scene.add(gridHelper);
+
+            // HUD (3D Plane)
+            createHUD();
+
+            // WebSocket
+            connectWS();
+
+            // 載入 URDF 機器人模型
+            loadRobotModel();
+
+            window.addEventListener('resize', onWindowResize);
+
+            // Event Listeners for Input Sources
+            controller1.addEventListener('connected', function (event) {
+                this.userData.inputSource = event.data;
+                console.log('🎮 Controller 1 connected:', event.data.handedness);
+            });
+            controller1.addEventListener('disconnected', function (event) {
+                this.userData.inputSource = null;
+                console.log('🎮 Controller 1 disconnected');
+            });
+            controller2.addEventListener('connected', function (event) {
+                this.userData.inputSource = event.data;
+                console.log('🎮 Controller 2 connected:', event.data.handedness);
+            });
+            controller2.addEventListener('disconnected', function (event) {
+                this.userData.inputSource = null;
+                console.log('🎮 Controller 2 disconnected');
+            });
+        }
+
+        function createHUD() {
+            hudCanvas = document.createElement('canvas');
+            hudCanvas.width = 512;
+            hudCanvas.height = 256;
+            hudCtx = hudCanvas.getContext('2d');
+
+            drawHUD({
+                X: 0, Y: 0, Z: 0, W: 0, P: 0, R: 0, Time: "--:--:--", Sending: false, Active: false, Btns: {}
+            });
+
+            hudTexture = new THREE.CanvasTexture(hudCanvas);
+            const material = new THREE.MeshBasicMaterial({ map: hudTexture, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+            const geometry = new THREE.PlaneGeometry(0.4, 0.2); // Slightly larger
+
+            hudMesh = new THREE.Mesh(geometry, material);
+
+            // Position: 1.5m in front, slightly up
+            hudMesh.position.set(0, 0.1, -1.5);
+            camera.add(hudMesh);
+            scene.add(camera);
+        }
+
+        function drawHUD(data) {
+            const ctx = hudCtx;
+            const w = hudCanvas.width;
+            const h = hudCanvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, w, h);
+
+            ctx.font = '24px monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+
+            let y = 40;
+            const x = 20;
+            const lh = 35;
+
+            ctx.fillStyle = '#ffff00';
+            ctx.fillText("ROBOT TELEOP HUD", x, y);
+            y += lh;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`SIM FOLLOW: ${data.Active ? "ON" : "OFF"}`, x, y);
+            ctx.fillStyle = data.Active ? '#00ff00' : '#ff0000';
+            ctx.beginPath(); ctx.arc(300, y - 8, 10, 0, Math.PI * 2); ctx.fill();
+            y += lh;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`REAL ROBOT: ${data.Sending ? "CONN" : "DISC"}`, x, y);
+            ctx.fillStyle = data.Sending ? '#00ff00' : '#ff0000';
+            ctx.beginPath(); ctx.arc(300, y - 8, 10, 0, Math.PI * 2); ctx.fill();
+            y += lh;
+
+            ctx.fillStyle = '#aaaaaa';
+            ctx.fillText(`POS: [${data.X.toFixed(1)}, ${data.Y.toFixed(1)}, ${data.Z.toFixed(1)}]`, x, y);
+            y += lh;
+            ctx.fillText(`ROT: [${data.W.toFixed(2)}, ${data.P.toFixed(2)}, ${data.R.toFixed(2)}]`, x, y);
+            y += lh;
+            ctx.fillText(`TIME: ${data.Time}`, x, y);
+            y += lh;
+
+            const btns = data.Btns || {};
+            let btnStr = "";
+            if (btns.A) btnStr += "[A] ";
+            if (btns.B) btnStr += "[B] ";
+            if (btns.X) btnStr += "[X] ";
+            ctx.fillStyle = '#00ffff';
+            ctx.fillText(`BTNS: ${btnStr}`, x, y);
+
+            if (hudTexture) hudTexture.needsUpdate = true;
+        }
+
+        function connectWS() {
+            try {
+                console.log(`🔌 Connecting WebSocket: ${WS_URL}`);
+                ws = new WebSocket(WS_URL);
+                ws.onopen = () => {
+                    document.getElementById('status').innerText = "WS Connected ✅";
+                    console.log('✅ WebSocket connected');
+                };
+                ws.onmessage = (event) => {
+                    try {
+                        if (typeof event.data === 'string') {
+                            const msg = JSON.parse(event.data);
+                            if (msg.hud) {
+                                lastHudData = msg.hud;
+                                drawHUD(msg.hud);
+                            }
+                            // 更新機器人關節角度
+                            if (msg.robot && msg.robot.joints && robot) {
+                                updateRobotJoints(msg.robot.joints);
+                            }
+                        }
+                    } catch (e) { }
+                };
+                ws.onerror = (e) => {
+                    console.error('WebSocket error:', e);
+                    document.getElementById('status').innerText = "WS Error ❌ (retrying...)";
+                };
+                ws.onclose = () => {
+                    console.log('WebSocket closed, reconnecting in 3s...');
+                    document.getElementById('status').innerText = "WS Disconnected (retrying...)";
+                    setTimeout(connectWS, 3000);
+                };
+            } catch (e) {
+                console.error(e);
+                setTimeout(connectWS, 3000);
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // ===== 載入 URDF 機器人模型 =====
+        function loadRobotModel() {
+            const manager = new THREE.LoadingManager();
+
+            // 修正 mesh 路徑: URDF 中的 ../crx10ia_l/ 相對路徑
+            // 會解析成 src/curobo/content/assets/robot/crx10ia_l/
+            // 但實際位置在 src/curobo/content/assets/robot/crx_description/meshes/crx10ia_l/
+            manager.setURLModifier((url) => {
+                // 攔截解析錯誤的 STL 路徑
+                const match = url.match(/robot\/(crx\w+)\/(visual|collision)\//);
+                if (match) {
+                    const corrected = url.replace(
+                        `robot/${match[1]}/`,
+                        `robot/crx_description/meshes/${match[1]}/`
+                    );
+                    console.log(`🔧 Mesh 路徑修正: ${match[1]}/${match[2]}/...`);
+                    return corrected;
+                }
+                return url;
+            });
+
+            const loader = new URDFLoader(manager);
+
+            // URDF 路徑
+            const urdfPath = 'src/curobo/content/assets/robot/crx_description/crx10_ial.urdf';
+
+            loader.load(urdfPath, (result) => {
+                robot = result;
+                console.log('✅ URDF 機器人載入成功');
+            }, undefined, (error) => {
+                console.error('❌ URDF 載入失敗:', error);
+            });
+
+            manager.onLoad = () => {
+                if (robot) {
+                    // 調整機器人方向 (Z-up to Y-up)
+                    robot.rotation.x = -Math.PI / 2;
+                    robot.rotation.z = Math.PI / 2;
+                    // 設置半透明材質以便在 AR 中觀察
+                    robot.traverse(child => {
+                        if (child.isMesh && child.material) {
+                            child.material.transparent = true;
+                            child.material.opacity = 0.8;
+                        }
+                    });
+
+                    // 將機器人放在原點
+                    robot.position.set(0, -1.0, -1.50);
+                    scene.add(robot);
+                    console.log('✅ 機器人已加入場景');
+                }
+            };
+        }
+
+        // ===== 更新機器人關節角度 =====
+        function updateRobotJoints(joints) {
+            if (!robot || !robot.joints) return;
+
+            const jointNames = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6'];
+
+            jointNames.forEach((name, index) => {
+                if (robot.joints[name] && joints[index] !== undefined) {
+                    robot.joints[name].setJointValue(joints[index]);
+                }
+            });
+        }
+
+        function animate() {
+            renderer.setAnimationLoop(render);
+        }
+
+        function render() {
+            // Send Controller Data
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const frameData = { r: null, l: null, buttons: {}, head: null };
+
+                // 發送頭盔矩陣 (用於座標系校正)
+                camera.updateMatrixWorld();
+                frameData.head = Array.from(camera.matrixWorld.elements);
+
+                [controller1, controller2].forEach((ctrl) => {
+                    // Use userData.inputSource which we saved in 'connected' event
+                    const src = ctrl.userData.inputSource;
+                    if (src && src.gamepad) {
+                        const gp = src.gamepad;
+                        const matrix = ctrl.matrixWorld.elements;
+
+                        if (src.handedness === 'right') {
+                            frameData.r = Array.from(matrix);
+                            if (gp.buttons.length > 0) frameData.buttons['rightTrig'] = [gp.buttons[0].value];
+                            if (gp.buttons.length > 4) frameData.buttons['A'] = gp.buttons[4].pressed;
+                            if (gp.buttons.length > 5) frameData.buttons['B'] = gp.buttons[5].pressed;
+                            if (gp.axes.length >= 4) frameData.buttons['rightStick'] = [gp.axes[2], gp.axes[3]];
+                        } else if (src.handedness === 'left') {
+                            frameData.l = Array.from(matrix);
+                            if (gp.buttons.length > 0) frameData.buttons['leftTrig'] = [gp.buttons[0].value];
+                            if (gp.buttons.length > 4) frameData.buttons['X'] = gp.buttons[4].pressed;
+                            if (gp.buttons.length > 5) frameData.buttons['Y'] = gp.buttons[5].pressed;
+                            if (gp.axes.length >= 4) frameData.buttons['leftStick'] = [gp.axes[2], gp.axes[3]];
+                        }
+                    }
+                });
+
+                if (frameData.r || frameData.l || frameData.head) {
+                    ws.send(JSON.stringify(frameData));
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+    </script>
+</body>
+
+</html>

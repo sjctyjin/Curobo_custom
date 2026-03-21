@@ -250,6 +250,28 @@
     <axis xyz="-1 0 0"/>
     <limit effort="0" lower="-3.9269908169872414" upper="3.9269908169872414" velocity="1.9547687622336491"/>
   </joint>
+    <link name="gripper">
+    <visual>
+      <origin rpy="0 0 0" xyz="-0.05 -0.06 -0.18"/>
+      <geometry>
+        <mesh filename="meshes/crx10ia_l/visual/gripper_close.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/crx10ia_l/visual/gripper_close.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="J7" type="fixed">
+    <origin rpy="1.57 0 1.57" xyz="0.18 0.0 0.0"/>
+    <parent link="link_6"/>
+    <child link="gripper"/>
+    <axis xyz="-1 0 0"/>
+    <limit effort="0" lower="-3.9269908169872414" upper="3.9269908169872414" velocity="1.9547687622336491"/>
+  </joint>
+
   <!-- fanuc world -->
   <link name="fanuc_world"/>
   <joint name="base_link-fanuc_world" type="fixed">

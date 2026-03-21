@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Robot Control Panel</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-card: #111827;
+            --bg-card-hover: #1a2332;
+            --border: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --accent-cyan: #06b6d4;
+            --glow-green: 0 0 20px rgba(16, 185, 129, 0.4);
+            --glow-red: 0 0 20px rgba(239, 68, 68, 0.4);
+            --glow-blue: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background gradient */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(6, 182, 212, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .status-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 500;
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.green {
+            background: var(--accent-green);
+            box-shadow: var(--glow-green);
+        }
+
+        .status-dot.red {
+            background: var(--accent-red);
+            box-shadow: var(--glow-red);
+        }
+
+        .status-dot.amber {
+            background: var(--accent-amber);
+        }
+
+        .status-dot.off {
+            background: var(--text-muted);
+            box-shadow: none;
+        }
+
+        /* Pulse animation for recording */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.3);
+            }
+        }
+
+        .status-dot.recording {
+            background: var(--accent-red);
+            box-shadow: var(--glow-red);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .card-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn .icon {
+            font-size: 20px;
+        }
+
+        .btn .key {
+            position: absolute;
+            right: 12px;
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            opacity: 0.7;
+        }
+
+        .btn-home {
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            color: white;
+        }
+
+        .btn-home:hover {
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #b91c1c, #ef4444);
+            color: white;
+        }
+
+        .btn-reset:hover {
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-activate {
+            background: linear-gradient(135deg, #065f46, #10b981);
+            color: white;
+        }
+
+        .btn-activate.active {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-record {
+            background: linear-gradient(135deg, #7c2d12, #f59e0b);
+            color: white;
+        }
+
+        .btn-record.active {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-gripper {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 12px;
+            font-size: 13px;
+        }
+
+        .btn-gripper:hover {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 2px 12px rgba(6, 182, 212, 0.2);
+        }
+
+        /* Gripper grid */
+        .gripper-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .gripper-label {
+            grid-column: span 2;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 8px;
+        }
+
+        /* Full width card */
+        .card-full {
+            grid-column: span 2;
+        }
+
+        /* Log console */
+        .log-console {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-green);
+            height: 160px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+
+        .log-console .log-time {
+            color: var(--text-muted);
+        }
+
+        .log-console .log-warn {
+            color: var(--accent-amber);
+        }
+
+        .log-console .log-error {
+            color: var(--accent-red);
+        }
+
+        /* Connection input */
+        .connection-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .connection-row label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .connection-row input {
+            flex: 1;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .connection-row input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        /* Keyboard hint */
+        .keyboard-hint {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        kbd {
+            display: inline-block;
+            padding: 2px 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            margin: 0 2px;
+        }
+
+        @media (max-width: 600px) {
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card-full {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Dual Piper Control Panel</h1>
+            <p>Standalone Robot Control — No VR / Isaac Sim Required</p>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-chip">
+                <div class="status-dot off" id="dot-ws"></div>
+                <span id="status-ws">Disconnected</span>
+            </div>
+            <div class="status-chip">
+                <div class="status-dot off" id="dot-active"></div>
+                <span id="status-active">Robot OFF</span>
+            </div>
+            <div class="status-chip">
+                <div class="status-dot off" id="dot-record"></div>
+                <span id="status-record">Not Recording</span>
+            </div>
+        </div>
+
+        <!-- Main Controls -->
+        <div class="card-grid">
+            <!-- Movement -->
+            <div class="card">
+                <div class="card-title">🏠 Movement</div>
+                <button class="btn btn-home" id="btn-home" onclick="sendCmd('home')">
+                    <span class="icon">🏠</span> Go Home
+                    <span class="key">H</span>
+                </button>
+            </div>
+
+            <!-- Reset -->
+            <div class="card">
+                <div class="card-title">⚡ Motor Control</div>
+                <button class="btn btn-reset" id="btn-reset" onclick="sendCmd('reset')">
+                    <span class="icon">🔄</span> Reset Motors
+                    <span class="key">B</span>
+                </button>
+            </div>
+
+            <!-- Activate -->
+            <div class="card">
+                <div class="card-title">🎯 Robot Following</div>
+                <button class="btn btn-activate" id="btn-activate" onclick="sendCmd('toggle_active')">
+                    <span class="icon">⚡</span> Activate
+                    <span class="key">X</span>
+                </button>
+            </div>
+
+            <!-- Record -->
+            <div class="card">
+                <div class="card-title">🎥 Data Recording</div>
+                <button class="btn btn-record" id="btn-record" onclick="sendCmd('toggle_record')">
+                    <span class="icon">⏺️</span> Start Recording
+                    <span class="key">Y</span>
+                </button>
+            </div>
+
+            <!-- Grippers -->
+            <div class="card card-full">
+                <div class="card-title">✊ Gripper Control</div>
+                <div class="gripper-grid">
+                    <div class="gripper-label">Left Arm</div>
+                    <button class="btn btn-gripper" onclick="sendCmd('open_gripper', {side:'left'})">🤲 Open
+                        Left</button>
+                    <button class="btn btn-gripper" onclick="sendCmd('close_gripper', {side:'left'})">✊ Close
+                        Left</button>
+                    <div class="gripper-label">Right Arm</div>
+                    <button class="btn btn-gripper" onclick="sendCmd('open_gripper', {side:'right'})">🤲 Open
+                        Right</button>
+                    <button class="btn btn-gripper" onclick="sendCmd('close_gripper', {side:'right'})">✊ Close
+                        Right</button>
+                </div>
+            </div>
+
+            <!-- Log -->
+            <div class="card card-full">
+                <div class="card-title">📋 Command Log</div>
+                <div class="log-console" id="log"></div>
+            </div>
+        </div>
+
+        <div class="keyboard-hint">
+            Keyboard: <kbd>H</kbd> Home &nbsp; <kbd>B</kbd> Reset &nbsp; <kbd>X</kbd> Activate &nbsp; <kbd>Y</kbd>
+            Record
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let state = { active: false, recording: false };
+
+        function connect() {
+            const wsUrl = `ws://${window.location.hostname}:9001`;
+            log(`Connecting to ${wsUrl}...`);
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                log('✅ Connected to Robot Panel Server');
+                document.getElementById('dot-ws').className = 'status-dot green';
+                document.getElementById('status-ws').textContent = 'Connected';
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'state') {
+                        updateState(msg);
+                    }
+                } catch (e) { }
+            };
+
+            ws.onclose = () => {
+                log('❌ Disconnected', 'warn');
+                document.getElementById('dot-ws').className = 'status-dot red';
+                document.getElementById('status-ws').textContent = 'Disconnected';
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = () => {
+                document.getElementById('dot-ws').className = 'status-dot red';
+            };
+        }
+
+        function sendCmd(action, extra = {}) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('⚠️ Not connected!', 'error');
+                return;
+            }
+            ws.send(JSON.stringify({ action, ...extra }));
+            log(`📡 Sent: ${action}`);
+        }
+
+        function updateState(msg) {
+            state = msg;
+
+            // Active indicator
+            const dotActive = document.getElementById('dot-active');
+            const statusActive = document.getElementById('status-active');
+            const btnActivate = document.getElementById('btn-activate');
+            if (msg.active) {
+                dotActive.className = 'status-dot green';
+                statusActive.textContent = 'Robot ON';
+                btnActivate.classList.add('active');
+                btnActivate.innerHTML = '<span class="icon">⏸️</span> Pause <span class="key">X</span>';
+            } else {
+                dotActive.className = 'status-dot off';
+                statusActive.textContent = 'Robot OFF';
+                btnActivate.classList.remove('active');
+                btnActivate.innerHTML = '<span class="icon">⚡</span> Activate <span class="key">X</span>';
+            }
+
+            // Recording indicator
+            const dotRecord = document.getElementById('dot-record');
+            const statusRecord = document.getElementById('status-record');
+            const btnRecord = document.getElementById('btn-record');
+            if (msg.recording) {
+                dotRecord.className = 'status-dot recording';
+                statusRecord.textContent = 'Recording...';
+                btnRecord.classList.add('active');
+                btnRecord.innerHTML = '<span class="icon">⏹️</span> Stop Recording <span class="key">Y</span>';
+            } else {
+                dotRecord.className = 'status-dot off';
+                statusRecord.textContent = 'Not Recording';
+                btnRecord.classList.remove('active');
+                btnRecord.innerHTML = '<span class="icon">⏺️</span> Start Recording <span class="key">Y</span>';
+            }
+        }
+
+        function log(message, level = '') {
+            const logEl = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const timeClass = 'log-time';
+            const msgClass = level === 'warn' ? 'log-warn' : level === 'error' ? 'log-error' : '';
+            logEl.innerHTML += `<div><span class="${timeClass}">[${time}]</span> <span class="${msgClass}">${message}</span></div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toUpperCase();
+            if (key === 'H') sendCmd('home');
+            else if (key === 'B') sendCmd('reset');
+            else if (key === 'X') sendCmd('toggle_active');
+            else if (key === 'Y') sendCmd('toggle_record');
+        });
+
+        // Connect on load
+        connect();
+    </script>
+</body>
+
+</html>

@@ -33,7 +33,7 @@ robot_cfg:
     # }
     usd_flip_joint_limits: []
 
-    urdf_path: "robot/dual_piper_description/dual_piper.urdf"
+    urdf_path: "robot/dual_piper_description/dual_piper_for_vr.urdf"
     asset_root_path: "robot/dual_piper_description"
     
     base_link: "base_link"

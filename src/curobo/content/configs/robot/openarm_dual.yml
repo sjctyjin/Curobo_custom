@@ -1,0 +1,160 @@
+##
+## Configuration for OpenArm Dual Robot
+##
+
+robot_cfg:
+  kinematics:
+    use_usd_kinematics: False
+    usd_path: "robot/openarm_description/openarm.usd"
+    usd_robot_root: "/robot"
+    isaac_usd_path: ""
+    usd_flip_joint_limits: []
+
+    urdf_path: "robot/openarm_description/urdf/openarm_bimanual.urdf"
+    asset_root_path: "robot/openarm_description"
+    
+    base_link: "openarm_body_link0"
+    ee_link:  "openarm_left_hand_tcp"
+    link_names: [ "openarm_left_hand_tcp", "openarm_right_hand_tcp"]
+    extra_links: null
+
+    collision_link_names: [
+      "openarm_body_link0",
+      "openarm_left_link0", "openarm_left_link1", "openarm_left_link3", "openarm_left_link4",
+      "openarm_left_link5", "openarm_left_link6", "openarm_left_link7",
+      "openarm_right_link0", "openarm_right_link1", "openarm_right_link3", "openarm_right_link4",
+      "openarm_right_link5", "openarm_right_link6", "openarm_right_link7"
+    ]
+    
+    collision_spheres:
+      openarm_left_link0:
+        - "center": [0.0, -0.0, 0.034]
+          "radius": 0.04
+      openarm_left_link1:
+        - "center": [-0.0, -0.0, 0.057]
+          "radius": 0.04
+      openarm_left_link3:
+        - "center": [-0.0, -0.0, 0.04]
+          "radius": 0.04
+        - "center": [-0.009, -0.0, 0.143]
+          "radius": 0.04
+      openarm_left_link4:
+        - "center": [-0.002, -0.036, 0.072]
+          "radius": 0.03
+      openarm_left_link5:
+        - "center": [-0.0, -0.0, 0.045]
+          "radius": 0.04
+      openarm_left_link6:
+        - "center": [-0.039, -0.0, 0.004]
+          "radius": 0.03
+      openarm_left_link7:
+        - "center": [-0.0, -0.0, 0.07]
+          "radius": 0.03
+      openarm_right_link0:
+        - "center": [-0.0, 0.0, 0.033]
+          "radius": 0.04
+      openarm_right_link1:
+        - "center": [0.007, 0.0, 0.061]
+          "radius": 0.04
+      openarm_right_link3:
+        - "center": [-0.0, 0.0, 0.04]
+          "radius": 0.04
+        - "center": [-0.0, 0.0, 0.138]
+          "radius": 0.04
+      openarm_right_link4:
+        - "center": [-0.006, -0.034, 0.073]
+          "radius": 0.04
+      openarm_right_link5:
+        - "center": [-0.0, 0.0, 0.049]
+          "radius": 0.04
+      openarm_right_link6:
+        - "center": [-0.039, 0.0, -0.0]
+          "radius": 0.03
+      openarm_right_link7:
+        - "center": [-0.0, 0.0, 0.07]
+          "radius": 0.03
+      openarm_body_link0:
+        - "center": [0.0, 0.0, 0.625]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.0]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.555]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.486]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.416]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.347]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.278]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.208]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.139]
+          "radius": 0.03
+        - "center": [0.0, 0.0, 0.069]
+          "radius": 0.03
+
+    collision_sphere_buffer: 0.02
+    extra_collision_spheres: {}
+    self_collision_ignore: {
+      "openarm_left_link0": ["openarm_body_link0", "openarm_left_link1"],
+      "openarm_left_link1": ["openarm_left_link0", "openarm_left_link2"],
+      "openarm_left_link2": ["openarm_left_link1", "openarm_left_link3"],
+      "openarm_left_link3": ["openarm_left_link2", "openarm_left_link4"],
+      "openarm_left_link4": ["openarm_left_link3", "openarm_left_link5"],
+      "openarm_left_link5": ["openarm_left_link4", "openarm_left_link6"],
+      "openarm_left_link6": ["openarm_left_link5", "openarm_left_link7"],
+      "openarm_left_link7": ["openarm_left_link6", "openarm_left_hand"],
+      "openarm_left_hand": ["openarm_left_link7"],
+      "openarm_right_link0": ["openarm_body_link0", "openarm_right_link1"],
+      "openarm_right_link1": ["openarm_right_link0", "openarm_right_link2"],
+      "openarm_right_link2": ["openarm_right_link1", "openarm_right_link3"],
+      "openarm_right_link3": ["openarm_right_link2", "openarm_right_link4"],
+      "openarm_right_link4": ["openarm_right_link3", "openarm_right_link5"],
+      "openarm_right_link5": ["openarm_right_link4", "openarm_right_link6"],
+      "openarm_right_link6": ["openarm_right_link5", "openarm_right_link7"],
+      "openarm_right_link7": ["openarm_right_link6", "openarm_right_hand"],
+      "openarm_right_hand": ["openarm_right_link7"]
+    }
+    
+    self_collision_buffer: {
+      "openarm_body_link0": 0.05,
+      # Left Arm
+      "openarm_left_link0": 0.02,
+      "openarm_left_link1": 0.02,
+      # link2 no spheres
+      "openarm_left_link3": 0.02,
+      "openarm_left_link4": 0.01,
+      "openarm_left_link5": 0.01,
+      "openarm_left_link6": 0.05,
+      "openarm_left_link7": 0.05,
+      # Right Arm
+      "openarm_right_link0": 0.02,
+      "openarm_right_link1": 0.02,
+      # link2 no spheres
+      "openarm_right_link3": 0.02,
+      "openarm_right_link4": 0.01,
+      "openarm_right_link5": 0.01,
+      "openarm_right_link6": 0.05,
+      "openarm_right_link7": 0.05
+    }
+
+    use_global_cumul: True
+    mesh_link_names: [
+      "openarm_body_link0",
+      "openarm_left_link0", "openarm_left_link1", "openarm_left_link2", "openarm_left_link3", "openarm_left_link4", "openarm_left_link5", "openarm_left_link6", "openarm_left_link7",
+      "openarm_right_link0", "openarm_right_link1", "openarm_right_link2", "openarm_right_link3", "openarm_right_link4", "openarm_right_link5", "openarm_right_link6", "openarm_right_link7"
+    ]
+
+    cspace:
+      joint_names: [
+        'openarm_left_joint1', 'openarm_left_joint2', 'openarm_left_joint3', 'openarm_left_joint4', 'openarm_left_joint5', 'openarm_left_joint6', 'openarm_left_joint7',
+        'openarm_right_joint1', 'openarm_right_joint2', 'openarm_right_joint3', 'openarm_right_joint4', 'openarm_right_joint5', 'openarm_right_joint6', 'openarm_right_joint7'
+      ]
+      retract_config:  [-0.0, 0.0, 0.0, 0.0, -0.0, -0.0, -0.0, 0.0, 0.0, -0.0, 0.0, -0.0, -0.0, -0.0]
+      null_space_weight:  [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+      cspace_distance_weight: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+      max_jerk: 500.0
+      max_acceleration: 12.0
+      position_limit_clip: 0.1

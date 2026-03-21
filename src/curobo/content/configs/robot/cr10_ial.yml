@@ -37,7 +37,7 @@ robot_cfg:
     asset_root_path: "robot/crx_description"
     
     base_link: "base_link"
-    ee_link: "link_6"
+    ee_link: "gripper"
     #link_names: null
     #lock_joints: {"joint7": 0.0}
     
@@ -45,7 +45,7 @@ robot_cfg:
 
     
     collision_link_names: ['link_1','link_2', 'link_3', 'link_4', 
-    'link_5' ,'link_6'] # List[str]
+    'link_5' ,'link_6' ] # List[str]
     collision_spheres:
       link_1:
         - "center": [0.0, 0.0, 0.0]
@@ -119,7 +119,7 @@ robot_cfg:
     cspace:
       joint_names: ['J1','J2', 'J3','J4' ,'J5', 'J6'
       ]
-      retract_config:  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      retract_config:  [0.0, 0.35, -0.3, 0.0, 0.45, 0.0]
       null_space_weight:  [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
       cspace_distance_weight: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
       max_jerk: 500.0

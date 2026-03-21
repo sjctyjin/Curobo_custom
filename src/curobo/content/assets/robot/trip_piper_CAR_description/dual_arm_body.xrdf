@@ -1,0 +1,216 @@
+format: "xrdf"
+
+format_version: 1.0
+
+default_joint_positions: 
+  arm1_joint1: -0.0
+  arm2_joint1: -0.0
+  arm1_joint2: 0.0
+  arm2_joint2: 0.0
+  arm1_joint3: 0.0
+  arm2_joint3: 0.0
+  arm1_joint4: 0.0
+  arm2_joint4: 0.0
+  arm1_joint5: 0.0
+  arm2_joint5: 0.0
+  arm1_joint6: 0.0
+  arm2_joint6: 0.0
+  arm1_joint7: -0.0
+  arm1_joint8: 0.0
+  arm2_joint7: -0.0
+  arm2_joint8: 0.0
+
+cspace: 
+  joint_names: 
+    - "arm1_joint1"
+    - "arm2_joint1"
+    - "arm1_joint2"
+    - "arm2_joint2"
+    - "arm1_joint3"
+    - "arm2_joint3"
+    - "arm1_joint4"
+    - "arm2_joint4"
+    - "arm1_joint5"
+    - "arm2_joint5"
+    - "arm1_joint6"
+    - "arm2_joint6"
+    - "arm1_joint7"
+    - "arm2_joint7"
+  acceleration_limits: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+  jerk_limits: [10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000]
+
+collision: 
+  geometry: "auto_generated_collision_sphere_group"
+
+self_collision: 
+  geometry: "auto_generated_collision_sphere_group"
+  ignore: 
+    base_link: 
+      - "arm1_base_link"
+      - "arm2_base_link"
+    arm1_base_link: 
+      - "arm1_link1"
+      - "arm2_base_link"
+    arm1_link1: 
+      - "arm1_link2"
+    arm1_link2: 
+      - "arm1_link3"
+    arm1_link3: 
+      - "arm1_link4"
+    arm1_link4: 
+      - "arm1_link5"
+    arm1_link5: 
+      - "arm1_link6"
+    arm1_link6: 
+      - "arm1_gripper_point"
+      - "arm1_gripper_base"
+      - "cam1_d405_base_link"
+    arm1_gripper_base: 
+      - "arm1_link7"
+      - "arm1_link8"
+      - "cam1_d405_base_link"
+    cam1_d405_base_link: 
+      - "cam1_bottom_screw_frame"
+    cam1_bottom_screw_frame: 
+      - "cam1_link"
+    arm2_base_link: 
+      - "arm2_link1"
+    arm2_link1: 
+      - "arm2_link2"
+    arm2_link2: 
+      - "arm2_link3"
+    arm2_link3: 
+      - "arm2_link4"
+    arm2_link4: 
+      - "arm2_link5"
+    arm2_link5: 
+      - "arm2_link6"
+    arm2_link6: 
+      - "arm2_gripper_point"
+      - "arm2_gripper_base"
+      - "cam2_d405_base_link"
+    arm2_gripper_base: 
+      - "arm2_link7"
+      - "arm2_link8"
+      - "cam2_d405_base_link"
+    cam2_d405_base_link: 
+      - "cam2_bottom_screw_frame"
+    cam2_bottom_screw_frame: 
+      - "cam2_link"
+    arm1_gripper_point: 
+      - "arm1_gripper_base"
+      - "cam1_d405_base_link"
+    arm1_link7: 
+      - "arm1_link8"
+    arm2_gripper_point: 
+      - "arm2_gripper_base"
+      - "cam2_d405_base_link"
+    arm2_link7: 
+      - "arm2_link8"
+
+geometry: 
+  auto_generated_collision_sphere_group: 
+    spheres: 
+      base_link: 
+        - center: [0.0, 0.0, 0.484]
+          radius: 0.1
+        - center: [0.0, 0.0, 1.079]
+          radius: 0.1
+        - center: [0.0, 0.0, 0.63]
+          radius: 0.1
+        - center: [0.0, 0.0, 0.777]
+          radius: 0.1
+        - center: [0.0, 0.0, 0.924]
+          radius: 0.1
+        - center: [ 0.0,0.224, 1.15]
+          radius: 0.04
+        - center: [ 0.0,-0.229, 1.15]
+          radius: 0.04
+        - center: [ 0.0,0.134, 1.15]
+          radius: 0.04
+        - center: [ 0.0,0.043, 1.15]
+          radius: 0.04
+        - center: [ 0.0,-0.048, 1.15]
+          radius: 0.04
+        - center: [ 0.0,-0.139, 1.15]
+          radius: 0.04
+      arm1_base_link: 
+        - center: [-0.0, -0.0, 0.043]
+          radius: 0.025
+      arm1_link1: 
+        - center: [0.0, 0.0, 0.0]
+          radius: 0.03
+      arm1_link2: 
+        - center: [0.061, -0.006, 0.0]
+          radius: 0.025
+        - center: [0.282, 0.002, 0.0]
+          radius: 0.025
+        - center: [0.104, -0.015, 0.0]
+          radius: 0.025
+        - center: [0.147, -0.026, 0.0]
+          radius: 0.025
+        - center: [0.19, -0.038, 0.0]
+          radius: 0.025
+        - center: [0.243, -0.035, 0.0]
+          radius: 0.025
+      arm1_link3: 
+        - center: [-0.022, -0.05, -0.0]
+          radius: 0.025
+        - center: [-0.022, -0.191, -0.0]
+          radius: 0.025
+        - center: [-0.022, -0.097, -0.0]
+          radius: 0.025
+        - center: [-0.022, -0.144, -0.0]
+          radius: 0.025
+      arm1_link4: 
+        - center: [0.0, 0.0, 0.0]
+          radius: 0.025
+      arm1_link5: 
+        - center: [0.0, -0.059, -0.0]
+          radius: 0.025
+      arm1_gripper_base: 
+        - center: [0.002, -0.0, 0.024]
+          radius: 0.025
+      arm1_link7: 
+        - center: [-0.003, -0.012, -0.029]
+          radius: 0.025
+      arm2_base_link: 
+        - center: [-0.0, -0.0, 0.03]
+          radius: 0.03
+      arm2_link1: 
+        - center: [0.0, 0.0, 0.0]
+          radius: 0.025
+      arm2_link2: 
+        - center: [0.063, -0.015, 0.0]
+          radius: 0.025
+        - center: [0.287, -0.005, 0.0]
+          radius: 0.025
+        - center: [0.107, -0.022, 0.0]
+          radius: 0.025
+        - center: [0.151, -0.027, 0.0]
+          radius: 0.025
+        - center: [0.195, -0.034, 0.0]
+          radius: 0.025
+        - center: [0.24, -0.032, 0.0]
+          radius: 0.025
+      arm2_link3: 
+        - center: [-0.02, -0.051, -0.0]
+          radius: 0.025
+        - center: [-0.022, -0.186, -0.0]
+          radius: 0.025
+        - center: [-0.02, -0.096, -0.0]
+          radius: 0.025
+        - center: [-0.021, -0.141, -0.0]
+          radius: 0.025
+      arm2_link4: 
+        - center: [0.0, 0.0, 0.0]
+          radius: 0.025
+      arm2_link5: 
+        - center: [-0.003, -0.059, -0.0]
+          radius: 0.025
+      arm2_gripper_base: 
+        - center: [0.002, -0.0, 0.028]
+          radius: 0.025
+      arm2_link7: 
+        - center: [-0.003, 0.0, -0.039]
+          radius: 0.025
